@@ -21,7 +21,6 @@ def add(db: Session, data_in: ClubMemberModel, club_id: int):
             status.HTTP_404_NOT_FOUND,
             "Không tìm thấy club"
         )
-    # TODO: VÌ hàm này không cần lọc nên không cần chủ động gọi security, vì vậy ở endpoint phải gọi security
 
     club_member = ClubMemberModel(
         club_id=club_id,
@@ -48,7 +47,6 @@ def get_club_members(db: Session, club_id: int):
             status.HTTP_404_NOT_FOUND,
             "Không tìm thấy club"
         )
-    # TODO: VÌ hàm này không cần lọc nên không cần chủ động gọi security, vì vậy ở endpoint phải gọi security
 
     return club.members
 

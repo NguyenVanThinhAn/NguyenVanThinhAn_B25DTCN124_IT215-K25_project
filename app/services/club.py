@@ -29,23 +29,23 @@ def add(db: Session, club_info: CreateClub, current_user: UserModel):
 
     return new_club
 
+from sqlalchemy import or_
+from app.models.club_members import ClubMemberModel
+
 def get_current_club(db: Session, current_user: UserModel, keyword: str|None = None):
-    clubs_list = None
+    query = db.query(ClubModel).outerjoin(
+        ClubMemberModel, ClubModel.id == ClubMemberModel.club_id
+    ).filter(
+        or_(
+            ClubModel.owner_id == current_user.id,
+            ClubMemberModel.user_id == current_user.id
+        )
+    ).distinct()
 
-    result = []
-    if not keyword:
-        clubs_list = db.query(ClubModel).filter(ClubModel.owner_id == current_user.id).all()
-    else:
-        clubs_list = db.query(ClubModel).filter(ClubModel.owner_id == current_user.id,ClubModel.name.ilike(f"%{keyword}%")).all()
+    if keyword:
+        query = query.filter(ClubModel.name.ilike(f"%{keyword}%"))
 
-    for club in clubs_list:
-        if club.owner_id == current_user.id:
-            result.append(club)
-        else:
-            if security.is_member(current_user,club.id):
-                result.append(club)
-
-    return result
+    return query.all()
 
 def club_info(db: Session, current_user: UserModel, club_id: int):
     club = db.query(ClubModel).filter(ClubModel.id == club_id).first()
@@ -64,7 +64,6 @@ def club_info(db: Session, current_user: UserModel, club_id: int):
 def rewrite(db: Session, club_id: int, data_in: UpdateClub):
     club = db.query(ClubModel).filter(ClubModel.id == club_id).first()
 
-    # TODO: VÌ hàm này không cần lọc nên không cần chủ động gọi security, vì vậy ở endpoint phải gọi security
 
     if not club:
         raise HTTPException(
@@ -72,7 +71,6 @@ def rewrite(db: Session, club_id: int, data_in: UpdateClub):
             "Không tìm thấy club"
         )
 
-    print(data_in.model_dump())
     for i,v in data_in.model_dump().items():
         setattr(club,i,v)
 
@@ -89,7 +87,6 @@ def rewrite(db: Session, club_id: int, data_in: UpdateClub):
 def update(db: Session, club_id: int, data_in: UpdateClub):
     club = db.query(ClubModel).filter(ClubModel.id == club_id).first()
 
-    # TODO: VÌ hàm này không cần lọc nên không cần chủ động gọi security, vì vậy ở endpoint phải gọi security
 
     if not club:
         raise HTTPException(
@@ -113,7 +110,6 @@ def update(db: Session, club_id: int, data_in: UpdateClub):
 def delete(db: Session, club_id: int):
     club = db.query(ClubModel).filter(ClubModel.id == club_id).first()
 
-    # TODO: VÌ hàm này không cần lọc nên không cần chủ động gọi security, vì vậy ở endpoint phải gọi security
 
     if not club:
         raise HTTPException(

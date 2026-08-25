@@ -26,3 +26,14 @@ class UpdateUser(BaseModel):
 class UserLogin(BaseModel):
     email: str
     password: str
+
+class UserResponse(BaseModel):
+    id: int
+    email: str
+    full_name: str
+    role: UserRoles
+    is_active: bool
+    created_at: Optional[datetime]
+
+    class Config:
+        from_attributes = True
