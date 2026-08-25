@@ -10,19 +10,30 @@ def hash_pass(password: str):
     return hashed_password.decode("utf-8")
 
 def create_jwt(payload: JwtFormat):
-    payload = {
+    payload_dict = {
         "sub":str(payload.sub),
         "role":payload.role,
+        "type": "access",
         "exp": payload.exp,
         "iat": payload.iat
     }
-    if not payload["exp"]:
-        payload["exp"] = datetime.now(timezone.utc) + timedelta(minutes=setting.JWT_ACCESS_TOKEN_EXPIRE_MINUTES)
+    if not payload_dict["exp"]:
+        payload_dict["exp"] = datetime.now(timezone.utc) + timedelta(minutes=setting.JWT_ACCESS_TOKEN_EXPIRE_MINUTES)
 
-    payload["iat"] = datetime.now(timezone.utc)
-    token = jwt.encode(payload,setting.SECRET_KEY,algorithm=setting.JWT_ALGORITHM)
+    payload_dict["iat"] = datetime.now(timezone.utc)
+    token = jwt.encode(payload_dict,setting.SECRET_KEY,algorithm=setting.JWT_ALGORITHM)
 
     return token
+
+def create_refresh_token(payload: JwtFormat):
+    payload_dict = {
+        "sub":str(payload.sub),
+        "role":payload.role,
+        "type": "refresh",
+        "exp": datetime.now(timezone.utc) + timedelta(days=setting.JWT_REFRESH_TOKEN_EXPIRE_DAYS),
+        "iat": datetime.now(timezone.utc)
+    }
+    return jwt.encode(payload_dict,setting.SECRET_KEY,algorithm=setting.JWT_ALGORITHM)
 
 def check_valid_password(password: str,hashed_password: str):
     return bcrypt.checkpw(

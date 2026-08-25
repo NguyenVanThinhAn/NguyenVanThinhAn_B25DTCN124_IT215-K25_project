@@ -22,6 +22,12 @@ def get_current_user(db: Session = Depends(get_db),token: str = Depends(oauth2_s
             algorithms=[setting.JWT_ALGORITHM]
         )
         token_data = JwtFormat(**payload)
+        
+        if token_data.type != "access":
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Sai loại Token. Cần Access Token",
+            )
     except InvalidTokenError:
         raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,

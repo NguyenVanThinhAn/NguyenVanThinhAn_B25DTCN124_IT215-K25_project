@@ -70,5 +70,45 @@ def login(request: Request,form_data: OAuth2PasswordRequestForm = Depends(),db: 
 
     return {
         "access_token": auth.create_jwt(payload),
+        "refresh_token": auth.create_refresh_token(payload),
+        "token_type": "bearer"
+    }
+
+@router.post("/auth/refresh",tags=["auth"])
+def refresh_token(request: Request, refresh_token: str = Query(..., description="Refresh token"), db: Session = Depends(get_db)):
+    try:
+        payload = jwt.decode(
+            refresh_token,
+            setting.SECRET_KEY,
+            algorithms=[setting.JWT_ALGORITHM]
+        )
+        token_data = JwtFormat(**payload)
+        
+        if token_data.type != "refresh":
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Sai loại Token. Cần Refresh Token",
+            )
+    except InvalidTokenError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh Token không hợp lệ hoặc đã hết hạn",
+        )
+
+    # Lấy thông tin user hiện tại (để chắc chắn user vẫn đang active)
+    current_user = db.query(UserModel).filter(UserModel.id == token_data.sub).first()
+    if not current_user or not current_user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Tài khoản không tồn tại hoặc bị vô hiệu hóa"
+        )
+        
+    new_payload = JwtFormat(
+        sub=str(current_user.id),
+        role=current_user.role
+    )
+
+    return {
+        "access_token": auth.create_jwt(new_payload),
         "token_type": "bearer"
     }
