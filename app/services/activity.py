@@ -62,7 +62,9 @@ def get_all(
     assignee_id: int | None = None, 
     title: str | None = None,
     page: int = 1,
-    element_per_page: int = 10
+    element_per_page: int = 10,
+    sort_by: str | None = None,
+    order: str = "desc"
 ):
     query = db.query(ClubActivityModel).filter(ClubActivityModel.club_id == club_id)
 
@@ -74,6 +76,21 @@ def get_all(
         query = query.filter(ClubActivityModel.assignee_id == assignee_id)
     if title:
         query = query.filter(ClubActivityModel.title.ilike(f"%{title}%"))
+
+    # Sorting logic
+    if sort_by == "created_at":
+        if order == "asc":
+            query = query.order_by(ClubActivityModel.created_at.asc())
+        else:
+            query = query.order_by(ClubActivityModel.created_at.desc())
+    elif sort_by == "due_date":
+        if order == "asc":
+            query = query.order_by(ClubActivityModel.due_date.asc())
+        else:
+            query = query.order_by(ClubActivityModel.due_date.desc())
+    else:
+        # Default sorting if not provided or invalid
+        query = query.order_by(ClubActivityModel.created_at.desc())
 
     # Pagination logic using SQLAlchemy offset & limit
     offset = (page - 1) * element_per_page

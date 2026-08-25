@@ -48,11 +48,17 @@ def get_activities(
     title: str | None = Query(None),
     page: int = Query(1, ge=1),
     element_per_page: int = Query(10, ge=1, le=100),
+    sort_by: str | None = Query(None, description="Tùy chọn: created_at hoặc due_date"),
+    order: str = Query("desc", description="Tùy chọn: asc hoặc desc"),
     current_user: UserModel = Depends(get_current_user), 
     db: Session = Depends(get_db)
 ):
     security.member_or_owner(current_user,id)
-    get_result = activity.get_all(db, current_user, id, status_filter, priority_filter, assignee_id, title, page, element_per_page)
+    get_result = activity.get_all(
+        db, current_user, id, 
+        status_filter, priority_filter, assignee_id, title, 
+        page, element_per_page, sort_by, order
+    )
 
     response = BaseResponse.create(
         status.HTTP_200_OK,

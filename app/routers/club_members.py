@@ -40,7 +40,6 @@ def add_member(data_in: CreateMemberClub, request: Request, id: int = Path(...,g
 @router.get("/clubs/{id}/members",tags=["club_member"])
 def get_members(request: Request, id: int = Path(...,ge=1), current_user: UserModel = Depends(get_current_user), db: Session = Depends(get_db)):
     security.member_or_owner(current_user,id)
-    print("debuggg",id)
 
     get_result = club_members.get_club_members(db,id)
 
@@ -56,13 +55,13 @@ def get_members(request: Request, id: int = Path(...,ge=1), current_user: UserMo
     return response
 
 @router.delete("/clubs/{id}/members/{user_id}",tags=["club_member"])
-def add_member(request: Request, id: int = Path(...,ge=1), user_id: int = Path(...,ge=1), current_user: UserModel = Depends(get_current_user), db: Session = Depends(get_db)):
+def delete_member(request: Request, id: int = Path(...,ge=1), user_id: int = Path(...,ge=1), current_user: UserModel = Depends(get_current_user), db: Session = Depends(get_db)):
     security.is_owner(current_user,id)
-    delete_result = club_members.delete_member(db,user_id)
+    delete_result = club_members.delete_member(db,user_id,id)
 
     response = BaseResponse.create(
         status.HTTP_200_OK,
-        "Đã hiển thị danh sách member",
+        "Đã xóa member khỏi câu lạc bộ",
         f"Kết quả xóa member khỏi club: {delete_result}",
         None,
         None,

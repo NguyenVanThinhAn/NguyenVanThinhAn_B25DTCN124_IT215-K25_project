@@ -52,13 +52,20 @@ def get_club_members(db: Session, club_id: int):
 
     return club.members
 
-def delete_member(db: Session, user_id: int):
-    member = db.query(ClubMemberModel).filter(ClubMemberModel.user_id == user_id).first()
+def delete_member(db: Session, user_id: int, club_id: int):
+    club = db.query(ClubModel).filter(ClubModel.id == club_id).first()
+    if club and club.owner_id == user_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Không thể xóa owner khỏi câu lạc bộ"
+        )
+
+    member = db.query(ClubMemberModel).filter(ClubMemberModel.user_id == user_id, ClubMemberModel.club_id == club_id).first()
 
     if not member:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Không tìm thấy member"
+            detail="Không tìm thấy member trong câu lạc bộ này"
         )
 
     db.delete(member)
