@@ -69,6 +69,7 @@ def get_info(request: Request,id: int = Path(...,ge=1), current_user: UserModel 
 def rewrite(data_in: UpdateClub,request: Request, club_id: int = Query(...,ge=1), current_user: UserModel = Depends(get_current_user),db: Session = Depends(get_db)):
     security.is_owner(current_user,club_id)
     rewrite_result = club.rewrite(db,club_id,data_in)
+    club.log_action(db, club_id, current_user.id, "Ghi đè thông tin câu lạc bộ")
 
     response = BaseResponse.create(
         status.HTTP_200_OK,
@@ -82,9 +83,10 @@ def rewrite(data_in: UpdateClub,request: Request, club_id: int = Query(...,ge=1)
     return response
 
 @router.patch("/clubs",tags=["Clubs"])
-def rewrite(data_in: UpdateClub,request: Request, club_id: int = Query(...,ge=1), current_user: UserModel = Depends(get_current_user),db: Session = Depends(get_db)):
+def patch_club(data_in: UpdateClub,request: Request, club_id: int = Query(...,ge=1), current_user: UserModel = Depends(get_current_user),db: Session = Depends(get_db)):
     security.is_owner(current_user,club_id)
     rewrite_result = club.update(db,club_id,data_in)
+    club.log_action(db, club_id, current_user.id, "Sửa thông tin câu lạc bộ")
 
     response = BaseResponse.create(
         status.HTTP_200_OK,
@@ -101,14 +103,28 @@ def rewrite(data_in: UpdateClub,request: Request, club_id: int = Query(...,ge=1)
 def delete_club(request: Request, club_id: int = Query(...,ge=1), current_user: UserModel = Depends(get_current_user),db: Session = Depends(get_db)):
     security.is_owner(current_user,club_id)
     delete_result = club.delete(db,club_id)
+    club.log_action(db, club_id, current_user.id, "Xóa câu lạc bộ")
 
     response = BaseResponse.create(
         status.HTTP_200_OK,
         "Đã xóa thành công",
-        f"delete result: {delete_result}",
+        f"Kết quả xóa club: {delete_result}",
         None,
         None,
         request.url.path
     )
     logger.info(f"đã xóa club {club_id}")
     return response
+
+@router.get("/clubs/{id}/logs",tags=["Clubs"])
+def get_logs(request: Request, id: int = Path(...,ge=1), current_user: UserModel = Depends(get_current_user),db: Session = Depends(get_db)):
+    security.is_owner(current_user,id)
+    logs = db.query(club.ClubLogModel).filter(club.ClubLogModel.club_id == id).order_by(club.ClubLogModel.created_at.desc()).all()
+    return BaseResponse.create(
+        status.HTTP_200_OK,
+        "Lịch sử hoạt động",
+        logs,
+        None,
+        None,
+        request.url.path
+    )

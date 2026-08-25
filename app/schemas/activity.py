@@ -19,8 +19,28 @@ class CreateActivity(BaseModel):
     due_date: datetime
     priority: Priorities
     status: Status
-    assignee_id: int
-    created_at: Optional[datetime] | None = None
+    assignee_id: Optional[int] = None
+    created_at: Optional[datetime] = None
+
+class CreateComment(BaseModel):
+    content: str
+
+class CommentResponse(BaseModel):
+    id: int
+    user_id: int
+    content: str
+    created_at: datetime
+    class Config:
+        from_attributes = True
+
+class AttachmentResponse(BaseModel):
+    id: int
+    user_id: int
+    file_name: str
+    file_url: str
+    created_at: datetime
+    class Config:
+        from_attributes = True
 
 
 class UpdateActivity(BaseModel):

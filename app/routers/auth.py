@@ -39,7 +39,10 @@ def register(user_in: CreateUser ,request: Request,db: Session = Depends(get_db)
 
     return response
 
+from app.core.limiter import limiter
+
 @router.post("/auth/login",tags=["auth"])
+@limiter.limit("5/minute")
 def login(request: Request,form_data: OAuth2PasswordRequestForm = Depends(),db: Session = Depends(get_db)):
     email = form_data.username
     password = form_data.password

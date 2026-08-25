@@ -16,8 +16,23 @@ import app.core.logger
 
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(swagger_ui_parameters={"persistAuthorization": True})
+# Auto migrate schema changes
+try:
+    with engine.connect() as conn:
+        conn.execute(text("ALTER TABLE clubs ADD COLUMN is_deleted BOOLEAN NOT NULL DEFAULT 0;"))
+        conn.commit()
+except Exception:
+    pass  # Column already exists or table not ready
 
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from app.core.limiter import limiter
+from fastapi.staticfiles import StaticFiles
+
+app = FastAPI(swagger_ui_parameters={"persistAuthorization": True})
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.mount("/static", StaticFiles(directory="static"), name="static")
 for v in router_list:
     app.include_router(v.router)
 

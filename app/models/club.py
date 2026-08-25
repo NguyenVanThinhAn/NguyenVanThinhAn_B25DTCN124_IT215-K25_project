@@ -13,6 +13,7 @@ class ClubModel(Base):
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
     updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    is_deleted = Column(Boolean, nullable=False, default=False)
 
     # Relationships
     owner = relationship("UserModel", back_populates="owned_clubs")
@@ -20,7 +21,14 @@ class ClubModel(Base):
     activities = relationship("ClubActivityModel", back_populates="club", cascade="all, delete-orphan")
 
     # name
-    # description
-    # owner_id
-    # created_at
-    # updated_at
+class ClubLogModel(Base):
+    __tablename__ = "club_logs"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    club_id = Column(Integer, ForeignKey("clubs.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    action = Column(String(255), nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    club = relationship("ClubModel")
+    user = relationship("UserModel")

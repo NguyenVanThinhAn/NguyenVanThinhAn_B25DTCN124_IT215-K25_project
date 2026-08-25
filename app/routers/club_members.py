@@ -25,6 +25,7 @@ router = APIRouter()
 def add_member(data_in: CreateMemberClub, request: Request, id: int = Path(...,ge=1), current_user: UserModel = Depends(get_current_user), db: Session = Depends(get_db)):
     security.is_owner(current_user,id)
     add_result = club_members.add(db,data_in,id)
+    club.log_action(db, id, current_user.id, f"Thêm thành viên {add_result.user_id}")
 
     response = BaseResponse.create(
         status.HTTP_201_CREATED,
@@ -58,6 +59,7 @@ def get_members(request: Request, id: int = Path(...,ge=1), current_user: UserMo
 def delete_member(request: Request, id: int = Path(...,ge=1), user_id: int = Path(...,ge=1), current_user: UserModel = Depends(get_current_user), db: Session = Depends(get_db)):
     security.is_owner(current_user,id)
     delete_result = club_members.delete_member(db,user_id,id)
+    club.log_action(db, id, current_user.id, f"Xóa thành viên {user_id}")
 
     response = BaseResponse.create(
         status.HTTP_200_OK,

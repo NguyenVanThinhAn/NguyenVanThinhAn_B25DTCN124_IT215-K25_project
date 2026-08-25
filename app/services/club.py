@@ -8,6 +8,13 @@ from app.services import security
 # from app.services.user import add as user_add
 
 
+from app.models.club import ClubLogModel
+
+def log_action(db: Session, club_id: int, user_id: int, action: str):
+    log = ClubLogModel(club_id=club_id, user_id=user_id, action=action)
+    db.add(log)
+    db.commit()
+
 def add(db: Session, club_info: CreateClub, current_user: UserModel):
     new_club = ClubModel(
         name=club_info.name,
@@ -25,7 +32,7 @@ def add(db: Session, club_info: CreateClub, current_user: UserModel):
         raise
 
     db.refresh(new_club)
-
+    log_action(db, new_club.id, current_user.id, "Tạo câu lạc bộ")
 
     return new_club
 
@@ -36,6 +43,7 @@ def get_current_club(db: Session, current_user: UserModel, keyword: str|None = N
     query = db.query(ClubModel).outerjoin(
         ClubMemberModel, ClubModel.id == ClubMemberModel.club_id
     ).filter(
+        ClubModel.is_deleted == False,
         or_(
             ClubModel.owner_id == current_user.id,
             ClubMemberModel.user_id == current_user.id
@@ -48,7 +56,7 @@ def get_current_club(db: Session, current_user: UserModel, keyword: str|None = N
     return query.all()
 
 def club_info(db: Session, current_user: UserModel, club_id: int):
-    club = db.query(ClubModel).filter(ClubModel.id == club_id).first()
+    club = db.query(ClubModel).filter(ClubModel.id == club_id, ClubModel.is_deleted == False).first()
 
     if not club:
         raise HTTPException(
@@ -62,7 +70,7 @@ def club_info(db: Session, current_user: UserModel, club_id: int):
     return club
 
 def rewrite(db: Session, club_id: int, data_in: UpdateClub):
-    club = db.query(ClubModel).filter(ClubModel.id == club_id).first()
+    club = db.query(ClubModel).filter(ClubModel.id == club_id, ClubModel.is_deleted == False).first()
 
 
     if not club:
@@ -85,7 +93,7 @@ def rewrite(db: Session, club_id: int, data_in: UpdateClub):
     return club
 
 def update(db: Session, club_id: int, data_in: UpdateClub):
-    club = db.query(ClubModel).filter(ClubModel.id == club_id).first()
+    club = db.query(ClubModel).filter(ClubModel.id == club_id, ClubModel.is_deleted == False).first()
 
 
     if not club:
@@ -108,7 +116,7 @@ def update(db: Session, club_id: int, data_in: UpdateClub):
     return club
 
 def delete(db: Session, club_id: int):
-    club = db.query(ClubModel).filter(ClubModel.id == club_id).first()
+    club = db.query(ClubModel).filter(ClubModel.id == club_id, ClubModel.is_deleted == False).first()
 
 
     if not club:
@@ -117,7 +125,7 @@ def delete(db: Session, club_id: int):
             "Không tìm thấy club"
         )
 
-    db.delete(club)
+    club.is_deleted = True
 
     try:
         db.commit()

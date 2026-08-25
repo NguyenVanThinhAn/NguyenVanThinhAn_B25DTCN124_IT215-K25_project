@@ -21,3 +21,30 @@ class ClubActivityModel(Base):
     # Relationships
     club = relationship("ClubModel", back_populates="activities")
     assignee = relationship("UserModel", back_populates="assigned_activities")
+    comments = relationship("ActivityCommentModel", back_populates="activity", cascade="all, delete-orphan")
+    attachments = relationship("ActivityAttachmentModel", back_populates="activity", cascade="all, delete-orphan")
+
+class ActivityCommentModel(Base):
+    __tablename__ = "activity_comments"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    activity_id = Column(Integer, ForeignKey("club_activities.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    content = Column(Text, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    activity = relationship("ClubActivityModel", back_populates="comments")
+    user = relationship("UserModel")
+
+class ActivityAttachmentModel(Base):
+    __tablename__ = "activity_attachments"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    activity_id = Column(Integer, ForeignKey("club_activities.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    file_name = Column(String(255), nullable=False)
+    file_url = Column(String(500), nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    activity = relationship("ClubActivityModel", back_populates="attachments")
+    user = relationship("UserModel")

@@ -150,3 +150,73 @@ def change_status_priority(data_in: UpdateStatusPriority, request: Request, id: 
 
     logger.info(f"Đã cập nhật status/priority activities {id}")
     return response
+from fastapi import UploadFile, File
+import os
+import uuid
+from app.schemas.activity import CreateComment, CommentResponse, AttachmentResponse
+
+@router.post("/activities/{id}/comments", tags=["activities"], response_model=None)
+def add_comment(data_in: CreateComment, request: Request, id: int = Path(...,ge=1), current_user: UserModel = Depends(get_current_user), db: Session = Depends(get_db)):
+    result = activity.add_comment(db, id, current_user, data_in)
+    return BaseResponse.create(
+        status.HTTP_201_CREATED,
+        "Đã thêm bình luận",
+        CommentResponse.model_validate(result).model_dump(),
+        None,
+        None,
+        request.url.path
+    )
+
+@router.get("/activities/{id}/comments", tags=["activities"], response_model=None)
+def get_comments(request: Request, id: int = Path(...,ge=1), current_user: UserModel = Depends(get_current_user), db: Session = Depends(get_db)):
+    result = activity.get_comments(db, id, current_user)
+    serialized = [CommentResponse.model_validate(c).model_dump() for c in result]
+    return BaseResponse.create(
+        status.HTTP_200_OK,
+        "Danh sách bình luận",
+        serialized,
+        None,
+        None,
+        request.url.path
+    )
+
+@router.post("/activities/{id}/attachments", tags=["activities"], response_model=None)
+def upload_attachment(request: Request, id: int = Path(...,ge=1), file: UploadFile = File(...), current_user: UserModel = Depends(get_current_user), db: Session = Depends(get_db)):
+    if file.size > 5 * 1024 * 1024:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "File quá lớn. Tối đa 5MB.")
+    
+    ext = file.filename.split(".")[-1]
+    allowed_exts = ["png", "jpg", "jpeg", "pdf", "docx", "xlsx"]
+    if ext.lower() not in allowed_exts:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Định dạng file không hỗ trợ.")
+    
+    file_name = f"{uuid.uuid4()}.{ext}"
+    file_path = os.path.join("static/uploads", file_name)
+    
+    with open(file_path, "wb") as f:
+        f.write(file.file.read())
+        
+    file_url = f"/static/uploads/{file_name}"
+    
+    result = activity.add_attachment(db, id, current_user, file.filename, file_url)
+    return BaseResponse.create(
+        status.HTTP_201_CREATED,
+        "Đã tải lên tệp đính kèm",
+        AttachmentResponse.model_validate(result).model_dump(),
+        None,
+        None,
+        request.url.path
+    )
+
+@router.get("/activities/{id}/attachments", tags=["activities"], response_model=None)
+def get_attachments(request: Request, id: int = Path(...,ge=1), current_user: UserModel = Depends(get_current_user), db: Session = Depends(get_db)):
+    result = activity.get_attachments(db, id, current_user)
+    serialized = [AttachmentResponse.model_validate(a).model_dump() for a in result]
+    return BaseResponse.create(
+        status.HTTP_200_OK,
+        "Danh sách tệp đính kèm",
+        serialized,
+        None,
+        None,
+        request.url.path
+    )

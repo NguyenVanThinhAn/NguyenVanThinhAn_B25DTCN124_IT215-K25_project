@@ -221,3 +221,47 @@ def update_status_priority(db: Session, activity_id: int, current_user: UserMode
 
     db.refresh(activities)
     return activities
+from app.models.activity import ActivityCommentModel, ActivityAttachmentModel
+from app.schemas.activity import CreateComment
+
+def add_comment(db: Session, activity_id: int, current_user: UserModel, data_in: CreateComment):
+    activity = db.query(ClubActivityModel).filter(ClubActivityModel.id == activity_id).first()
+    if not activity:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Không tìm thấy activity")
+    
+    security.member_or_owner(current_user, activity.club_id)
+    
+    comment = ActivityCommentModel(activity_id=activity_id, user_id=current_user.id, content=data_in.content)
+    db.add(comment)
+    db.commit()
+    db.refresh(comment)
+    return comment
+
+def get_comments(db: Session, activity_id: int, current_user: UserModel):
+    activity = db.query(ClubActivityModel).filter(ClubActivityModel.id == activity_id).first()
+    if not activity:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Không tìm thấy activity")
+    
+    security.member_or_owner(current_user, activity.club_id)
+    return db.query(ActivityCommentModel).filter(ActivityCommentModel.activity_id == activity_id).order_by(ActivityCommentModel.created_at.desc()).all()
+
+def add_attachment(db: Session, activity_id: int, current_user: UserModel, file_name: str, file_url: str):
+    activity = db.query(ClubActivityModel).filter(ClubActivityModel.id == activity_id).first()
+    if not activity:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Không tìm thấy activity")
+    
+    security.member_or_owner(current_user, activity.club_id)
+    
+    attachment = ActivityAttachmentModel(activity_id=activity_id, user_id=current_user.id, file_name=file_name, file_url=file_url)
+    db.add(attachment)
+    db.commit()
+    db.refresh(attachment)
+    return attachment
+
+def get_attachments(db: Session, activity_id: int, current_user: UserModel):
+    activity = db.query(ClubActivityModel).filter(ClubActivityModel.id == activity_id).first()
+    if not activity:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Không tìm thấy activity")
+    
+    security.member_or_owner(current_user, activity.club_id)
+    return db.query(ActivityAttachmentModel).filter(ActivityAttachmentModel.activity_id == activity_id).all()
