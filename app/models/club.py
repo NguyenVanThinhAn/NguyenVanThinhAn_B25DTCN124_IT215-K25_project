@@ -20,7 +20,6 @@ class ClubModel(Base):
     members = relationship("ClubMemberModel", back_populates="club", cascade="all, delete-orphan")
     activities = relationship("ClubActivityModel", back_populates="club", cascade="all, delete-orphan")
 
-    # name
 class ClubLogModel(Base):
     __tablename__ = "club_logs"
 

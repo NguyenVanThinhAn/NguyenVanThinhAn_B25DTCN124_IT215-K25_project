@@ -5,7 +5,6 @@ from app.schemas.__init__ import CreateClub,UpdateClub
 from datetime import datetime
 from app.services import security
 
-# from app.services.user import add as user_add
 
 
 from app.models.club import ClubLogModel

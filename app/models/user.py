@@ -21,10 +21,3 @@ class UserModel(Base):
     joined_clubs = relationship("ClubMemberModel", back_populates="user")
     assigned_activities = relationship("ClubActivityModel", back_populates="assignee")
 
-    # email
-    # password_hash
-    # full_name
-    # role
-    # is_active
-    # created_at
-    # updated_at
