@@ -95,7 +95,6 @@ def refresh_token(request: Request, refresh_token: str = Query(..., description=
             detail="Refresh Token không hợp lệ hoặc đã hết hạn",
         )
 
-    # Lấy thông tin user hiện tại (để chắc chắn user vẫn đang active)
     current_user = db.query(UserModel).filter(UserModel.id == token_data.sub).first()
     if not current_user or not current_user.is_active:
         raise HTTPException(
