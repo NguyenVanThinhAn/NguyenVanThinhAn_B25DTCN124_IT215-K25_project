@@ -1,0 +1,206 @@
+from fastapi import HTTPException,status
+from sqlalchemy.orm import Session, joinedload
+from app.models.__init__ import UserModel,ClubModel,ClubMemberModel,ClubActivityModel
+from app.schemas.__init__ import CreateClub,UpdateClub,CreateActivity,UpdateActivity,UpdateStatusPriority
+from datetime import datetime,timezone
+from app.services import security
+
+def add(db: Session, club_id_in: int, current_player: UserModel, data_in: CreateActivity):
+    club = db.query(ClubModel).filter(ClubModel.id == club_id_in).first()
+
+    if not club:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            detail="Không tìm thấy club"
+        )
+
+    assignee = db.query(UserModel).filter(UserModel.id == data_in.assignee_id).first()
+
+    if not assignee:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            detail="Không tìm thấy assignee"
+        )
+
+    
+    security.member_or_owner(current_player,club_id_in)
+    security.member_or_owner(assignee, club_id_in)
+    if security.is_member(current_player,club_id_in,True) and (current_player.id != data_in.assignee_id):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            detail="Không có quyền"
+        )
+
+    new_activities = ClubActivityModel(
+        club_id=club_id_in,
+        title=data_in.title,
+        description=data_in.description,
+        due_date=data_in.due_date,
+        priority=data_in.priority,
+        status=data_in.status,
+        assignee_id=data_in.assignee_id,
+    )
+
+    db.add(new_activities)
+
+    try:
+        db.commit()
+    except:
+        db.rollback()
+        raise
+
+    db.refresh(new_activities)
+
+    return new_activities
+
+def get_all(
+    db: Session, 
+    current_user: UserModel, 
+    club_id: int, 
+    status_filter: str | None = None, 
+    priority_filter: str | None = None, 
+    assignee_id: int | None = None, 
+    title: str | None = None,
+    page: int = 1,
+    element_per_page: int = 10
+):
+    query = db.query(ClubActivityModel).filter(ClubActivityModel.club_id == club_id)
+
+    if status_filter:
+        query = query.filter(ClubActivityModel.status == status_filter)
+    if priority_filter:
+        query = query.filter(ClubActivityModel.priority == priority_filter)
+    if assignee_id:
+        query = query.filter(ClubActivityModel.assignee_id == assignee_id)
+    if title:
+        query = query.filter(ClubActivityModel.title.ilike(f"%{title}%"))
+
+    # Pagination logic using SQLAlchemy offset & limit
+    offset = (page - 1) * element_per_page
+    activities = query.offset(offset).limit(element_per_page).all()
+    
+    return activities
+
+def activity_info(db: Session, activity_id: int, current_user: UserModel):
+    activities = db.query(ClubActivityModel).filter(ClubActivityModel.id == activity_id).first()
+
+    if not activities:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            detail="Không tìm thấy club"
+        )
+
+    security.member_or_owner(current_user,activities.club_id)
+    return activities
+
+def update(db:Session, activity_id: int, current_user: UserModel, data_in: UpdateActivity):
+    activities = db.query(ClubActivityModel).filter(ClubActivityModel.id == activity_id).first()
+    
+    if not activities:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            detail="Không tìm thấy club"
+        )
+
+    security.member_or_owner(current_user,activities.club_id)
+    if security.is_member(current_user,activities.club_id,True) and (activities.assignee_id != current_user.id):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            detail="Không có quyền"
+        )
+
+    for i,v in data_in.model_dump(exclude_unset=True).items():
+        setattr(activities,i,v)
+
+    activities.updated_at = datetime.now(timezone.utc)
+
+    try:
+        db.commit()
+    except:
+        db.rollback()
+        raise
+
+    db.refresh(activities)
+    return activities
+
+def deleted(db: Session, current_user: UserModel, activity_id: int):
+    activities = db.query(ClubActivityModel).filter(ClubActivityModel.id == activity_id).first()
+
+    if not activities:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            detail="Không tìm thấy activity"
+        )
+    
+    security.is_owner(current_user,activities.club_id)
+
+    db.delete(activities)
+
+    try:
+        db.commit()
+    except:
+        db.rollback()
+        raise
+
+    return True
+
+def assignee(db: Session, current_user: UserModel, activity_id: int, assigneer_id: int):
+    activities = db.query(ClubActivityModel).filter(ClubActivityModel.id == activity_id).first()
+    
+    if not activities:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            detail="Không tìm thấy club"
+        )
+    
+    security.is_owner(current_user,activities.club_id)
+
+    member = db.query(UserModel).filter(UserModel.id == assigneer_id).first()
+
+    if not member:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            detail="Không tìm thấy người dùng"
+        )
+
+    security.member_or_owner(member,activities.club_id)
+
+    activities.assignee_id = assigneer_id
+
+    try:
+        db.commit()
+    except:
+        db.rollback()
+        raise
+
+    db.refresh(activities)
+    return activities
+
+def update_status_priority(db: Session, activity_id: int, current_user: UserModel, data_in: UpdateStatusPriority):
+    activities = db.query(ClubActivityModel).filter(ClubActivityModel.id == activity_id).first()
+    
+    if not activities:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            detail="Không tìm thấy activity"
+        )
+
+    security.member_or_owner(current_user,activities.club_id)
+    if security.is_member(current_user,activities.club_id,True) and (activities.assignee_id != current_user.id):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            detail="Không có quyền"
+        )
+
+    activities.status = data_in.status
+    activities.priority = data_in.priority
+    activities.updated_at = datetime.now(timezone.utc)
+
+    try:
+        db.commit()
+    except:
+        db.rollback()
+        raise
+
+    db.refresh(activities)
+    return activities
