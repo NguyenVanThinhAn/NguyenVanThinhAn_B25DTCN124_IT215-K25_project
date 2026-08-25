@@ -9,7 +9,7 @@ from app.schemas.jwt import JwtFormat
 from app.db.database import get_db
 from sqlalchemy.orm import Session
 from app.services import user,auth,club,security,club_members,activity
-from app.schemas.__init__ import CreateUser,BaseResponse,UserLogin,CreateClub,UpdateClub,CreateMemberClub,CreateActivity,UpdateActivity,UpdateStatusPriority,Status,Priorities
+from app.schemas.__init__ import CreateUser,BaseResponse,UserLogin,CreateClub,UpdateClub,CreateMemberClub,CreateActivity,UpdateActivity,Status,Priorities
 
 from app.models.__init__ import UserModel
 
@@ -119,37 +119,7 @@ def delete_activity(request: Request, id: int = Path(...,ge=1), current_user: Us
     logger.info(f"Đã xóa activities {id}")
     return response
 
-@router.post("/activities/{id}",tags=["activities"])
-def assignee(request: Request, id: int = Path(...,ge=1), member_id: int = Query(..., ge=1), current_user: UserModel = Depends(get_current_user), db: Session = Depends(get_db)):
-    change_result = activity.assignee(db, current_user, id, member_id)
 
-    response = BaseResponse.create(
-        status.HTTP_200_OK,
-        "Đã giao việc thành công",
-        change_result,
-        None,
-        None,
-        request.url.path
-    )
-
-    logger.info(f"Đã sửa activities {id}")
-    return response
-
-@router.patch("/activities/{id}/status-priority", tags=["activities"])
-def change_status_priority(data_in: UpdateStatusPriority, request: Request, id: int = Path(...,ge=1), current_user: UserModel = Depends(get_current_user), db: Session = Depends(get_db)):
-    patch_result = activity.update_status_priority(db, id, current_user, data_in)
-
-    response = BaseResponse.create(
-        status.HTTP_200_OK,
-        "Đã cập nhật trạng thái và độ ưu tiên thành công",
-        patch_result,
-        None,
-        None,
-        request.url.path
-    )
-
-    logger.info(f"Đã cập nhật status/priority activities {id}")
-    return response
 from fastapi import UploadFile, File
 import os
 import uuid

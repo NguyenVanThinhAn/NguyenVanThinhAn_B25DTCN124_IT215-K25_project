@@ -126,6 +126,13 @@ def update(db:Session, activity_id: int, current_user: UserModel, data_in: Updat
             detail="Không có quyền"
         )
 
+    # Check assignee if updated
+    if data_in.assignee_id is not None:
+        assignee = db.query(UserModel).filter(UserModel.id == data_in.assignee_id).first()
+        if not assignee:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Không tìm thấy assignee")
+        security.member_or_owner(assignee, activities.club_id)
+
     for i,v in data_in.model_dump(exclude_unset=True).items():
         setattr(activities,i,v)
 
@@ -161,66 +168,7 @@ def deleted(db: Session, current_user: UserModel, activity_id: int):
 
     return True
 
-def assignee(db: Session, current_user: UserModel, activity_id: int, assigneer_id: int):
-    activities = db.query(ClubActivityModel).filter(ClubActivityModel.id == activity_id).first()
-    
-    if not activities:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            detail="Không tìm thấy club"
-        )
-    
-    security.is_owner(current_user,activities.club_id)
 
-    member = db.query(UserModel).filter(UserModel.id == assigneer_id).first()
-
-    if not member:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            detail="Không tìm thấy người dùng"
-        )
-
-    security.member_or_owner(member,activities.club_id)
-
-    activities.assignee_id = assigneer_id
-
-    try:
-        db.commit()
-    except:
-        db.rollback()
-        raise
-
-    db.refresh(activities)
-    return activities
-
-def update_status_priority(db: Session, activity_id: int, current_user: UserModel, data_in: UpdateStatusPriority):
-    activities = db.query(ClubActivityModel).filter(ClubActivityModel.id == activity_id).first()
-    
-    if not activities:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            detail="Không tìm thấy activity"
-        )
-
-    security.member_or_owner(current_user,activities.club_id)
-    if security.is_member(current_user,activities.club_id,True) and (activities.assignee_id != current_user.id):
-        raise HTTPException(
-            status.HTTP_403_FORBIDDEN,
-            detail="Không có quyền"
-        )
-
-    activities.status = data_in.status
-    activities.priority = data_in.priority
-    activities.updated_at = datetime.now(timezone.utc)
-
-    try:
-        db.commit()
-    except:
-        db.rollback()
-        raise
-
-    db.refresh(activities)
-    return activities
 from app.models.activity import ActivityCommentModel, ActivityAttachmentModel
 from app.schemas.activity import CreateComment
 

@@ -44,12 +44,10 @@ class AttachmentResponse(BaseModel):
 
 
 class UpdateActivity(BaseModel):
-    title: str
-    description: str
-    due_date: datetime
-    priority: Priorities
-    status: Status
+    title: Optional[str] = None
+    description: Optional[str] = None
+    due_date: Optional[datetime] = None
+    priority: Optional[Priorities] = None
+    status: Optional[Status] = None
+    assignee_id: Optional[int] = None
 
-class UpdateStatusPriority(BaseModel):
-    status: Status
-    priority: Priorities

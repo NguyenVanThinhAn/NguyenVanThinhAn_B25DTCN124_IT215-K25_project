@@ -16,13 +16,12 @@ import app.core.logger
 
 Base.metadata.create_all(bind=engine)
 
-# Auto migrate schema changes
 try:
     with engine.connect() as conn:
         conn.execute(text("ALTER TABLE clubs ADD COLUMN is_deleted BOOLEAN NOT NULL DEFAULT 0;"))
         conn.commit()
 except Exception:
-    pass  # Column already exists or table not ready
+    pass
 
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
