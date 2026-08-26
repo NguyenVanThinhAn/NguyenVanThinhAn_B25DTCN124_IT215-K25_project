@@ -1,7 +1,7 @@
 from fastapi import HTTPException,status
 from sqlalchemy.orm import Session, joinedload
 from app.models.__init__ import UserModel,ClubModel,ClubMemberModel,ClubActivityModel
-from app.schemas.__init__ import CreateClub,UpdateClub,CreateActivity,UpdateActivity,UpdateStatusPriority
+from app.schemas.__init__ import CreateClub,UpdateClub,CreateActivity,UpdateActivity
 from datetime import datetime,timezone
 from app.services import security
 
